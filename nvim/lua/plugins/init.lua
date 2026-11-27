@@ -264,6 +264,8 @@ return {
       local luasnip = require("luasnip")
 
       cmp.setup({
+        -- No popup while typing; open the menu on demand with <C-Space>
+        completion = { autocomplete = false },
         snippet = {
           expand = function(args)
             luasnip.lsp_expand(args.body)
