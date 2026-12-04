@@ -78,3 +78,6 @@ keymap("n", "<leader>dd", vim.diagnostic.setloclist, { desc = "Show diagnostics"
 -- Horizontal scrolling (needs :set nowrap — toggle with <leader>w)
 keymap({ "n", "v" }, "<C-b>", "zH", { desc = "Scroll half screen left", silent = true })
 keymap({ "n", "v" }, "<C-n>", "zL", { desc = "Scroll half screen right", silent = true })
+
+-- Save with Ctrl+s; insert mode stays in insert.
+keymap({ "n", "i", "x" }, "<C-s>", "<Cmd>write<CR>", { desc = "Save file", silent = true })
