@@ -1,18 +1,17 @@
 #!/bin/sh
 # Light/dark theme for tmux and the apps in its panes (Neovim, Claude Code), per session.
-#   theme.sh light|dark          the terminal reported its theme (client-*-theme hooks)
-#   theme.sh cycle SESSION       status bar toggle: auto -> light -> dark -> auto
-#   theme.sh window SESSION WIN  WIN was linked into SESSION (window-linked hook)
-#   theme.sh session SESSION     SESSION was created (session-created hook)
-#   theme.sh                     re-apply everything (config reload)
+#   theme.sh client CLIENT         CLIENT's terminal reported its theme (client-*-theme hooks)
+#   theme.sh cycle SESSION CLIENT  status bar toggle: auto -> light -> dark -> auto
+#   theme.sh window SESSION WIN    WIN was linked into SESSION (window-linked hook)
+#   theme.sh session SESSION       SESSION was created (session-created hook)
+#   theme.sh                       re-apply everything (config reload)
 #
 # Each session is auto|light|dark: session option @theme_mode, unset = auto. auto keeps
 # the terminal's own colours, so it suits kitty, which follows the desktop; the global
-# options hold this auto theme, following @theme_terminal, the theme the terminal last
-# reported. light/dark paint the panes instead (window-style plus the elementary palette
-# in pane-colours), for terminals that don't report a theme, like Termius: the session
-# overrides the global options with its own, and so do its windows, as pane colours are
-# window options. Back to auto, the overrides are unset.
+# options hold this auto theme, the one the terminal reports. light/dark paint the panes
+# instead (window-style plus the elementary palette in pane-colours), for terminals that
+# don't report a theme, like Termius: the session overrides the global options with its
+# own, and so do its windows, as pane colours are window options. Back to auto, the overrides are unset.
 #
 # Grouped sessions (new -t) share their windows, so the mode is per group: any member's
 # @theme_mode is the group's, and new members and newly linked windows get it from the
@@ -117,22 +116,32 @@ apply_group() {
     done
 }
 
-# The global options: auto, the theme the terminal reported
+# terminal_theme [CLIENT]: the theme CLIENT's terminal reports, else the one of the most
+# recently active client that reports one, else dark. Read from tmux (#{client_theme})
+# each time rather than taken from the hook: the hooks run in the background, so two
+# quick reports can finish in either order, and a remembered theme can go stale.
+terminal_theme() {
+    {
+        [ "$1" ] && tmux display -p -c "$1" '#{client_theme}'
+        tmux list-clients -F '#{client_activity} #{client_theme}' | sort -rn | cut -d' ' -f2
+    } 2>/dev/null | grep -m1 . || echo dark
+}
+
+# apply_global [CLIENT]: the global options, auto: the theme the terminal reports
 apply_global() {
-    theme=$(tmux show -gqv @theme_terminal)
-    theme_opts -g "${theme:-dark}"
+    theme_opts -g "$(terminal_theme "$1")"
     echo "set -g @theme_icon '◐'"
     echo "set -gw window-style default"
     echo "set -gwu pane-colours"
 }
 
 case $1 in
-    light|dark)
-        tmux set -g @theme_terminal "$1"
-        apply_global | tmux source-file - ;;
+    client)
+        apply_global "$2" | tmux source-file - ;;
     cycle)
         case $(group_mode "$2") in light) mode=dark ;; dark) mode=auto ;; *) mode=light ;; esac
-        apply_group "$2" "$mode" | tmux source-file - ;;
+        # Back to auto, also re-apply the clicking terminal's theme to the global options
+        { [ "$mode" = auto ] && apply_global "$3"; apply_group "$2" "$mode"; } | tmux source-file - ;;
     # A new window or group member only takes on the group's theme; Neovims are left
     # alone, as one only moves between themes by moving a window between groups.
     # new -t first spawns a window of its own, then swaps it for the group's: the hook
