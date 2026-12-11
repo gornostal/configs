@@ -97,6 +97,11 @@ set -gx AWS_PROFILE default-mfa
 source ~/.config/fish/functions/__log_dir.fish
 bind \cg 'fcd; commandline -f repaint'
 
+# Ctrl+Z at the prompt brings the last stopped job back, so Ctrl+Z toggles a program
+# in and out of the background; what is typed on the command line is kept. The
+# tmux fg button relies on it.
+bind \cz 'fg 2>/dev/null; commandline -f repaint'
+
 # Node: newest version nvm has installed (globs sort numerically, so v24 > v9).
 # Prepending to PATH (not fish_user_paths) keeps it ahead of ~/.npm-global/bin.
 # `nvm` (functions/nvm.fish) just forwards to bash, so after `nvm install` open

@@ -54,6 +54,8 @@ the bindings. Notable extras:
 - `scripts/fuzzy_insert_path.sh` (`Alt+c`, `Prefix c`) — fuzzy pick a dir (and file)
   from the fish dir history and insert or `cd` into it; remembers the pick per query.
 - `scripts/join_pane_from_session.sh` (`Prefix j`) — pull a pane in from another session.
+- `scripts/pane_buttons.sh` — buttons in the middle of the status bar (wide screens
+  only) for the active pane: bg/fg its program, zoom, close.
 - `scripts/ram_status.sh`, `load_status.sh` — RAM usage and load average in the status
   bar, highlighted when high.
 - `scripts/theme.sh` — light/dark theme: follows the terminal (kitty follows the
